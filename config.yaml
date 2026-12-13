@@ -1,0 +1,70 @@
+# Home airport(s) — IATA codes
+origins:
+  - JFK
+  - EWR
+
+# Destinations grouped by region; each region can have its own budget caps
+destinations:
+  - region: Europe
+    airports:
+      - CDG
+      - LHR
+      - FCO
+      - AMS
+    max_budget_usd: 550
+    steal_threshold_usd: 380
+
+  - region: Asia
+    airports:
+      - NRT
+      - ICN
+      - BKK
+    max_budget_usd: 750
+    steal_threshold_usd: 520
+
+  - region: Latin America
+    airports:
+      - MEX
+      - BOG
+      - SCL
+    max_budget_usd: 450
+    steal_threshold_usd: 320
+
+# Rolling search window (months from today)
+search_window:
+  min_months_out: 2
+  max_months_out: 6
+  # Round-trip lengths to probe (days)
+  trip_lengths_days:
+    - 7
+    - 10
+    - 14
+
+# Itinerary constraints
+filters:
+  cabin_class: economy # economy | premium_economy | business | first
+  max_stops: 1
+  max_layover_hours: 5
+
+# Deal detection
+deals:
+  baseline_rolling_days: 60
+  min_discount_percent: 35
+  # Also alert when API price_insights marks the fare as "low"
+  trust_api_price_insights: true
+
+# SQLite path (relative to project root) when DATABASE_URL is unset
+database:
+  sqlite_path: data/flight_deals.db
+
+# Notifications (secrets via environment variables)
+notifications:
+  discord_webhook_env: DISCORD_WEBHOOK_URL
+  email:
+    enabled: false
+    smtp_host_env: SMTP_HOST
+    smtp_port_env: SMTP_PORT
+    smtp_user_env: SMTP_USER
+    smtp_password_env: SMTP_PASSWORD
+    alert_to_env: ALERT_EMAIL_TO
+    from_env: ALERT_EMAIL_FROM
