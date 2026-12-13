@@ -1,0 +1,63 @@
+name: Flight deal checker
+
+on:
+  schedule:
+    # Every 12 hours (UTC)
+    - cron: "0 */12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: flight-deal-checker
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+      RAPIDAPI_HOST: ${{ secrets.RAPIDAPI_HOST }}
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      MOCK_FLIGHTS: ${{ vars.MOCK_FLIGHTS || '0' }}
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+      ALERT_EMAIL_FROM: ${{ secrets.ALERT_EMAIL_FROM }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run flight checker
+        run: python main.py
+
+      - name: Commit SQLite database
+        if: env.DATABASE_URL == ''
+        run: |
+          if [ ! -f data/flight_deals.db ]; then
+            echo "No SQLite database file to commit."
+            exit 0
+          fi
+          if git diff --quiet -- data/flight_deals.db; then
+            echo "Database unchanged."
+            exit 0
+          fi
+          git config user.name "Anandi"
+          git config user.email "anandim30@gmail.com"
+          git add data/flight_deals.db
+          git commit -m "chore: update flight price history database"
+          git push
